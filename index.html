@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Customise ton artoy de noël</title>
+<style>
+  /* ========= THÈME : modifie ici ========= */
+  :root{
+    --font: system-ui, sans-serif;
+    --font-size: 14px;
+
+    --panel-bg: rgba(255,255,255,.85);
+    --panel-radius: 24px;
+
+    --btn-bg: #fff;
+    --btn-color: #1d1d1b;
+    --btn-active-bg: #1d1d1b;
+    --btn-active-color: #fff;
+    --btn-radius: 99px;
+    --btn-height: 40px;
+    --btn-padding: 16px;
+
+    --swatch-size: 40px;
+    --slider-width: 50px;
+    --track-height: 4px;
+    --track-color: #c9c9c4;
+    --thumb-size: 18px;
+    --thumb-color: #1d1d1b;
+  }
+  /* ======================================= */
+
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden}
+  body{font:var(--font-size) var(--font);color:var(--btn-color)}
+  canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;
+            touch-action:none;cursor:crosshair}
+  #tools{position:fixed;left:50%;transform:translateX(-50%);
+         bottom:calc(12px + env(safe-area-inset-bottom));
+         width:max-content;max-width:calc(100% - 24px);
+         display:flex;flex-direction:column;align-items:center;gap:8px;
+         padding:12px;background:var(--panel-bg);border-radius:var(--panel-radius);
+         backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  .row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}
+  label{display:flex;align-items:center;gap:8px}
+
+  button{font:inherit;border:0;cursor:pointer;height:var(--btn-height);
+         padding:0 var(--btn-padding);border-radius:var(--btn-radius);
+         background:var(--btn-bg);color:var(--btn-color)}
+  button.on{background:var(--btn-active-bg);color:var(--btn-active-color)}
+  button:disabled{opacity:.35;cursor:default}
+  button.swatch{width:var(--swatch-size);height:var(--swatch-size);padding:0;
+                border:3px solid #fff;box-shadow:0 0 0 1px #0003}
+
+  input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;
+                    width:var(--slider-width);height:var(--thumb-size);margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:var(--track-height);
+                    background:var(--track-color);border-radius:99px}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;
+                    width:var(--thumb-size);height:var(--thumb-size);border-radius:50%;
+                    background:var(--thumb-color);
+                    margin-top:calc((var(--track-height) - var(--thumb-size)) / 2)}
+  input[type=range]::-moz-range-track{height:var(--track-height);
+                    background:var(--track-color);border-radius:99px}
+  input[type=range]::-moz-range-thumb{width:var(--thumb-size);height:var(--thumb-size);
+                    border:0;border-radius:50%;background:var(--thumb-color)}
+
+  #picker{display:none;position:fixed;top:16px;left:50%;transform:translateX(-50%)}
+  #preview{position:fixed;inset:0;background:#000c;display:none;flex-direction:column;
+           align-items:center;justify-content:center;gap:12px;padding:16px}
+  #preview img{max-width:100%;max-height:75dvh;border-radius:12px}
+</style>
+<script type="importmap">
+{"imports":{
+ "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+ "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<hex-color-picker id="picker"></hex-color-picker>
+
+<div id="tools">
+  <div class="row">
+    <label>Pinceau <button class="swatch" id="paintSwatch" aria-label="Couleur du pinceau"></button></label>
+    <label>Fond <button class="swatch" id="bgSwatch" aria-label="Couleur du fond"></button></label>
+    <label>Taille <input type="range" id="size" min="0.02" max="0.4" step="0.01" value="0.12"></label>
+    <label>Dureté <input type="range" id="hard" min="0" max="0.98" step="0.02" value="0.7"></label>
+  </div>
+  <div class="row">
+    <button id="eraser">Gomme</button>
+    <button id="undo">Annuler</button>
+    <button id="redo">Rétablir</button>
+    <button id="clear">Tout effacer</button>
+    <button id="gloss">Rendu : mat</button>
+    <button id="export">Exporter</button>
+  </div>
+</div>
+
+<div id="preview">
+  <img id="shot" alt="Aperçu de ton sapin">
+  <div class="row"><button id="share">Partager / enregistrer</button><button id="close">Retour</button></div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import 'https://cdn.jsdelivr.net/npm/vanilla-colorful@0.7.2/hex-color-picker.js';
+
+//const MODEL_URL = null; // plus tard : 'sapin.glb' (fonctionne une fois en ligne);
+const MODEL_URL = 'ARTOYZ_SAPIN_001.glb';
+
+const $ = id => document.getElementById(id);
+const canvas = $('gl');
+const SIZE = matchMedia('(pointer:coarse)').matches ? 1024 : 2048;
+const MAX_HISTORY = 12;
+let paintColor = '#d7263d', bgColor = '#1f5c4a', erasing = false;
+
+/* Scène */
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.6;
+const sun = new THREE.DirectionalLight(0xffffff, 1.2);
+sun.position.set(2, 3, 4);
+scene.add(sun);
+const camera = new THREE.PerspectiveCamera(30, 0.8, 0.1, 50);
+camera.position.z = 5;
+const pivot = new THREE.Group();
+scene.add(pivot);
+
+/* Textures de peinture */
+const makeRT = (srgb = true) => new THREE.WebGLRenderTarget(SIZE, SIZE, {
+  depthBuffer:false,
+  colorSpace: srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace
+});
+const display = makeRT();
+const mask = makeRT(false);
+const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+const brushMat = new THREE.ShaderMaterial({
+  side: THREE.DoubleSide, depthTest:false, depthWrite:false,
+  blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation,
+  blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+  uniforms:{ a:{value:new THREE.Vector3()}, b:{value:new THREE.Vector3()},
+             eye:{value:new THREE.Vector3()}, radius:{value:.1}, hard:{value:.7} },
+  vertexShader:`
+    varying vec3 p; varying vec3 n;
+    void main(){
+      p = (modelMatrix * vec4(position,1.)).xyz;
+      n = normalize(mat3(modelMatrix) * normal);
+      gl_Position = vec4(uv*2.-1., 0., 1.);
+    }`,
+  fragmentShader:`
+    uniform vec3 a, b, eye; uniform float radius, hard;
+    varying vec3 p; varying vec3 n;
+    void main(){
+      if(dot(normalize(n), normalize(eye-p)) < -0.1) discard;
+      vec3 ab = b - a;
+      float t = clamp(dot(p-a,ab) / max(dot(ab,ab),1e-8), 0., 1.);
+      float m = 1. - smoothstep(radius*hard, radius, distance(p, a+ab*t));
+      gl_FragColor = vec4(m);
+    }`
+});
+
+const mixMat = new THREE.ShaderMaterial({
+  depthTest:false, depthWrite:false,
+  uniforms:{ base:{value:null}, mask:{value:mask.texture},
+             color:{value:new THREE.Color()}, on:{value:0}, px:{value:2/SIZE} },
+  vertexShader:`varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }`,
+  fragmentShader:`
+    uniform sampler2D base, mask; uniform vec3 color; uniform float on, px;
+    varying vec2 v;
+    void main(){
+      float m = 0.;
+      for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++)
+        m = max(m, texture2D(mask, v+vec2(x,y)*px).r);
+      gl_FragColor = vec4(mix(texture2D(base,v).rgb, color, m*on), 1.);
+    }`
+});
+const quad = new THREE.Mesh(new THREE.PlaneGeometry(2,2), mixMat);
+
+function compose(target, base, on){
+  mixMat.uniforms.base.value = base.texture;
+  mixMat.uniforms.on.value = on;
+  renderer.setRenderTarget(target);
+  renderer.render(quad, ortho);
+  renderer.setRenderTarget(null);
+}
+function clearRT(rt, hex){
+  renderer.setClearColor(hex, 1);
+  renderer.setRenderTarget(rt);
+  renderer.clear();
+  renderer.setRenderTarget(null);
+  renderer.setClearColor(0x000000, 0);
+}
+
+/* Historique : passé / présent / futur */
+let past = [], future = [], current = makeRT();
+
+function updateButtons(){
+  $('undo').disabled = !past.length;
+  $('redo').disabled = !future.length;
+}
+function commit(){
+  past.push(current);
+  if(past.length > MAX_HISTORY) past.shift().dispose();
+  current = makeRT();
+  compose(current, display, 0);
+  future.forEach(rt => rt.dispose());
+  future = [];
+  updateButtons();
+}
+function travel(from, to){
+  if(mode || !from.length) return;
+  to.push(current);
+  current = from.pop();
+  compose(display, current, 0);
+  updateButtons();
+}
+const undo = () => travel(past, future);
+const redo = () => travel(future, past);
+
+/* Modèle */
+const material = new THREE.MeshPhysicalMaterial({
+  map: display.texture, roughness:0.85, clearcoatRoughness:0.1, side:THREE.DoubleSide
+});
+let meshes = [];
+
+function setModel(object){
+  const box = new THREE.Box3().setFromObject(object);
+  const s = box.getSize(new THREE.Vector3());
+  const c = box.getCenter(new THREE.Vector3());
+  const wrap = new THREE.Group();
+  object.position.sub(c);
+  wrap.add(object);
+  wrap.scale.setScalar(2 / Math.max(s.y, s.x*1.25, s.z*1.25));
+  pivot.add(wrap);
+  wrap.traverse(o => { if(o.isMesh){ o.material = material; meshes.push(o); } });
+}
+function placeholder(){
+  const pts = [[0,-1],[.18,-1],[.18,-.7],[.8,-.7],[.38,-.2],[.65,-.2],[.28,.3],[.48,.3],[0,1]]
+    .map(([x,y]) => new THREE.Vector2(x,y));
+  const g = new THREE.LatheGeometry(pts, 96).toNonIndexed();
+  g.computeVertexNormals();
+  return new THREE.Mesh(g, material);
+}
+
+/* Trait */
+const ray = new THREE.Raycaster();
+let last = null;
+
+function pick(e){
+  ray.setFromCamera(new THREE.Vector2(
+    e.clientX/canvas.clientWidth*2-1, -(e.clientY/canvas.clientHeight)*2+1), camera);
+  return ray.intersectObjects(meshes, false)[0]?.point;
+}
+function dab(point){
+  if(!point){ last = null; return; }
+  const radius = +$('size').value;
+  const u = brushMat.uniforms;
+  u.a.value.copy(last && last.distanceTo(point) < radius*4 ? last : point);
+  u.b.value.copy(point);
+  u.eye.value.copy(camera.position);
+  u.radius.value = radius;
+  u.hard.value = +$('hard').value;
+  renderer.autoClear = false;
+  renderer.setRenderTarget(mask);
+  for(const m of meshes){
+    const original = m.material;
+    m.material = brushMat;
+    m.frustumCulled = false;
+    renderer.render(m, ortho);
+    m.material = original;
+  }
+  renderer.autoClear = true;
+  mixMat.uniforms.color.value.set(erasing ? '#ffffff' : paintColor);
+  compose(display, current, 1);
+  last = point.clone();
+}
+
+/* Gestes */
+const pointers = new Map();
+let mode = null, space = false;
+
+const view = {dist:5, elev:0.18};
+function updateCamera(){
+  camera.position.set(0, Math.sin(view.elev)*view.dist, Math.cos(view.elev)*view.dist);
+  camera.lookAt(0,0,0);
+  camera.updateMatrixWorld();
+}
+const rotate = (dx,dy) => {
+  pivot.rotation.y += dx*0.008;
+  view.elev = THREE.MathUtils.clamp(view.elev + dy*0.006, -0.08, 0.6);
+  updateCamera();
+};
+const zoom = f => {
+  view.dist = THREE.MathUtils.clamp(view.dist*f, 3, 9);
+  updateCamera();
+};
+updateCamera();
+
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if(pointers.size === 2){
+    if(mode === 'paint') compose(display, current, 0);
+    mode = 'gesture';
+    return;
+  }
+  if(pointers.size > 2 || mode) return;
+  const hit = pick(e);
+  if(hit && e.button === 0 && !space){
+    mode = 'paint';
+    last = null;
+    clearRT(mask, 0x000000);
+    dab(hit);
+  } else mode = 'rotate';
+});
+canvas.addEventListener('pointermove', e => {
+  const p = pointers.get(e.pointerId);
+  if(!p) return;
+  const before = mode === 'gesture' && pointers.size === 2 ? pair() : null;
+  const dx = e.clientX-p.x, dy = e.clientY-p.y;
+  p.x = e.clientX; p.y = e.clientY;
+  if(before){
+    const after = pair();
+    rotate(after.x-before.x, after.y-before.y);
+    zoom(before.d / Math.max(after.d,1));
+  } else if(mode === 'rotate') rotate(dx,dy);
+  else if(mode === 'paint') dab(pick(e));
+});
+const end = e => {
+  if(!pointers.delete(e.pointerId) || pointers.size) return;
+  if(mode === 'paint') commit();
+  mode = null;
+};
+canvas.addEventListener('pointerup', end);
+canvas.addEventListener('pointercancel', end);
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(1 + e.deltaY*0.001); }, {passive:false});
+
+addEventListener('keydown', e => {
+  if(e.code === 'Space'){ space = true; e.preventDefault(); }
+  if((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z'){
+    e.preventDefault();
+    e.shiftKey ? redo() : undo();
+  }
+});
+addEventListener('keyup', e => { if(e.code === 'Space') space = false; });
+
+/* Couleurs */
+const picker = $('picker');
+let target = null;
+
+function applyColors(){
+  $('paintSwatch').style.background = paintColor;
+  $('bgSwatch').style.background = bgColor;
+  document.body.style.background = bgColor;
+}
+function openPicker(which){
+  if(target === which) return closePicker();
+  target = which;
+  picker.color = which === 'paint' ? paintColor : bgColor;
+  picker.style.display = 'flex';
+}
+function closePicker(){ target = null; picker.style.display = 'none'; }
+
+picker.addEventListener('color-changed', e => {
+  if(target === 'paint'){
+    paintColor = e.detail.value;
+    erasing = false;
+    $('eraser').classList.remove('on');
+  } else if(target === 'bg') bgColor = e.detail.value;
+  applyColors();
+});
+$('paintSwatch').onclick = () => openPicker('paint');
+$('bgSwatch').onclick = () => openPicker('bg');
+document.addEventListener('pointerdown', e => {
+  if(!e.target.closest('#picker, .swatch')) closePicker();
+});
+
+/* Boutons */
+$('undo').onclick = undo;
+$('redo').onclick = redo;
+$('clear').onclick = () => { clearRT(display, 0xffffff); commit(); };
+$('eraser').onclick = () => { erasing = !erasing; $('eraser').classList.toggle('on', erasing); };
+$('gloss').onclick = () => {
+  const glossy = material.clearcoat === 0;
+  material.clearcoat = glossy ? 1 : 0;
+  material.roughness = glossy ? 0.3 : 0.85;
+  $('gloss').textContent = 'Rendu : ' + (glossy ? 'brillant' : 'mat');
+};
+
+/* Export 4:5 */
+let file = null;
+$('export').onclick = () => {
+  const W = 1080, H = 1350;
+  const out = Object.assign(document.createElement('canvas'), {width:W, height:H});
+  const ctx = out.getContext('2d');
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H, false);
+  camera.aspect = W/H;
+  camera.fov = 30;
+  camera.updateProjectionMatrix();
+  scene.background = new THREE.Color(bgColor);
+  renderer.render(scene, camera);
+  ctx.drawImage(canvas, 0, 0);
+  scene.background = null;
+  resize();
+
+  const n = parseInt(bgColor.slice(1), 16);
+  const light = .299*(n>>16) + .587*((n>>8)&255) + .114*(n&255) > 150;
+  ctx.fillStyle = light ? '#0009' : '#fff9';
+  ctx.font = '28px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('royer.tv · 2027', W/2, H-44);
+
+  out.toBlob(blob => {
+    file = new File([blob], 'mon-sapin-2027.png', {type:'image/png'});
+    URL.revokeObjectURL($('shot').src);
+    $('shot').src = URL.createObjectURL(blob);
+    $('preview').style.display = 'flex';
+  }, 'image/png');
+};
+$('share').onclick = async () => {
+  if(matchMedia('(pointer:coarse)').matches && navigator.canShare?.({files:[file]})){
+    try{ await navigator.share({files:[file]}); }catch(e){ /* partage annulé */ }
+  } else {
+    Object.assign(document.createElement('a'), {href:$('shot').src, download:file.name}).click();
+  }
+};
+$('close').onclick = () => $('preview').style.display = 'none';
+
+/* Affichage plein écran */
+function resize(){
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(w, h, false);
+  camera.aspect = w/h;
+  // élargit le champ sur les écrans étroits et laisse de la place aux outils
+  const fit = Math.max(1, 0.8/camera.aspect) * 1.3;
+  camera.fov = THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(15))*fit));
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(canvas);
+
+clearRT(current, 0xffffff);
+compose(display, current, 0);
+updateButtons();
+applyColors();
+resize();
+setModel(MODEL_URL ? (await new GLTFLoader().loadAsync(MODEL_URL)).scene : placeholder());
+/* ===== Cyclo et ombres ===== */
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+
+sun.position.set(3, 5, 4);
+sun.castShadow = true;
+sun.shadow.mapSize.set(SIZE, SIZE);
+Object.assign(sun.shadow.camera, {left:-4, right:4, top:4, bottom:-4, near:1, far:20});
+sun.shadow.camera.updateProjectionMatrix();
+sun.shadow.radius = 4;        // douceur de l'ombre
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.02;
+meshes.forEach(m => m.castShadow = m.receiveShadow = true);
+
+const floorY = new THREE.Box3().setFromObject(pivot).min.y;
+
+// Sol, courbe puis mur
+const FRONT = 14, BACK = -3.5, R = 2.5, WALL = 16;
+const straight = FRONT - (BACK + R), arc = Math.PI/2 * R;
+const geo = new THREE.PlaneGeometry(60, 1, 1, 200);
+const pos = geo.attributes.position, uv = geo.attributes.uv;
+for(let i = 0; i < pos.count; i++){
+  const s = uv.getY(i) * (straight + arc + WALL);
+  let y = 0, z = FRONT - s;
+  if(s > straight + arc){ y = R + s - straight - arc; z = BACK; }
+  else if(s > straight){
+    const a = (s - straight) / R;
+    y = R * (1 - Math.cos(a));
+    z = BACK + R - R * Math.sin(a);
+  }
+  pos.setXYZ(i, pos.getX(i), y, z);
+}
+geo.computeVertexNormals();
+
+const cycloMat = new THREE.MeshStandardMaterial({color:bgColor, roughness:1});
+const cyclo = new THREE.Mesh(geo, cycloMat);
+cyclo.position.y = floorY;
+cyclo.receiveShadow = true;
+scene.add(cyclo);
+picker.addEventListener('color-changed', () => cycloMat.color.set(bgColor));
+
+// Ombre de contact
+const c = Object.assign(document.createElement('canvas'), {width:256, height:256});
+const g = c.getContext('2d');
+const grad = g.createRadialGradient(128,128,0, 128,128,128);
+grad.addColorStop(0, 'rgba(0,0,0,.45)');
+grad.addColorStop(1, 'rgba(0,0,0,0)');
+g.fillStyle = grad;
+g.fillRect(0,0,256,256);
+const contact = new THREE.Mesh(
+  new THREE.PlaneGeometry(1.6, 1.6),
+  new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c), transparent:true, depthWrite:false})
+);
+contact.rotation.x = -Math.PI/2;
+contact.position.y = floorY + 0.003;
+scene.add(contact);
+
+renderer.setAnimationLoop(() => renderer.render(scene, camera));
+</script>
+</body>
+</html>
