@@ -10,11 +10,12 @@
     --font: system-ui, sans-serif;
     --font-size: 14px;
 
-    --panel-bg: rgba(255,255,255,.1);
+    --panel-bg: rgba(255,255,255,0);
     --panel-radius: 24px;
 
-    --btn-bg: rgba(255,255,255,.1);
+    --btn-bg: #fff;
     --btn-color: #1d1d1b;
+  
     --btn-active-bg: #1d1d1b;
     --btn-active-color: #fff;
     --btn-radius: 99px;
@@ -108,9 +109,10 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import 'https://cdn.jsdelivr.net/npm/vanilla-colorful@0.7.2/hex-color-picker.js';
+import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
 
 //const MODEL_URL = null; // plus tard : 'sapin.glb' (fonctionne une fois en ligne);
-const MODEL_URL = 'ARTOYZ_SAPIN_002.glb';
+const MODEL_URL = 'ARTOYZ_SAPIN_001.glb';
 
 const $ = id => document.getElementById(id);
 const canvas = $('gl');
@@ -452,7 +454,10 @@ compose(display, current, 0);
 updateButtons();
 applyColors();
 resize();
-setModel(MODEL_URL ? (await new GLTFLoader().loadAsync(MODEL_URL)).scene : placeholder());
+const draco = new DRACOLoader().setDecoderPath(
+  'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/');
+const loader = new GLTFLoader().setDRACOLoader(draco);
+setModel(MODEL_URL ? (await loader.loadAsync(MODEL_URL)).scene : placeholder());
 /* ===== Cyclo et ombres ===== */
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
