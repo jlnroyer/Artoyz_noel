@@ -11,14 +11,14 @@
     --font-size: 14px;
 
     --panel-bg: rgba(255,255,255,0);
-    --panel-radius: 24px;
+    --panel-radius: 2px;
 
     --btn-bg: #fff;
     --btn-color: #1d1d1b;
   
     --btn-active-bg: #1d1d1b;
     --btn-active-color: #fff;
-    --btn-radius: 99px;
+    --btn-radius: 2px;
     --btn-height: 40px;
     --btn-padding: 16px;
 
@@ -118,14 +118,15 @@ const $ = id => document.getElementById(id);
 const canvas = $('gl');
 const SIZE = matchMedia('(pointer:coarse)').matches ? 1024 : 2048;
 const MAX_HISTORY = 12;
-let paintColor = '#d7263d', bgColor = '#1f5c4a', erasing = false;
+const BASE_COLOR = '#8a817a';   // clay (terre cuite foncée : '#8f5a45')
+let paintColor = '#d7263d', bgColor = '#dbd8d7', erasing = false;
 
 /* Scène */
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
 const scene = new THREE.Scene();
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.6;
-const sun = new THREE.DirectionalLight(0xffffff, 1.2);
+scene.environmentIntensity = 0.3;
+const sun = new THREE.DirectionalLight(0xffffff, 0.7);
 sun.position.set(2, 3, 4);
 scene.add(sun);
 const camera = new THREE.PerspectiveCamera(30, 0.8, 0.1, 50);
@@ -183,6 +184,19 @@ const mixMat = new THREE.ShaderMaterial({
     }`
 });
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2,2), mixMat);
+const fillMat = new THREE.ShaderMaterial({
+  depthTest:false, depthWrite:false,
+  uniforms:{ color:{value:new THREE.Color(BASE_COLOR)} },
+  vertexShader:`void main(){ gl_Position=vec4(position.xy,0.,1.); }`,
+  fragmentShader:`uniform vec3 color; void main(){ gl_FragColor=vec4(color,1.); }`
+});
+function fillBase(target){
+  quad.material = fillMat;
+  renderer.setRenderTarget(target);
+  renderer.render(quad, ortho);
+  renderer.setRenderTarget(null);
+  quad.material = mixMat;
+}
 
 function compose(target, base, on){
   mixMat.uniforms.base.value = base.texture;
@@ -278,7 +292,7 @@ function dab(point){
     m.material = original;
   }
   renderer.autoClear = true;
-  mixMat.uniforms.color.value.set(erasing ? '#ffffff' : paintColor);
+  mixMat.uniforms.color.value.set(erasing ? BASE_COLOR : paintColor);
   compose(display, current, 1);
   last = point.clone();
 }
@@ -387,7 +401,7 @@ document.addEventListener('pointerdown', e => {
 /* Boutons */
 $('undo').onclick = undo;
 $('redo').onclick = redo;
-$('clear').onclick = () => { clearRT(display, 0xffffff); commit(); };
+$('clear').onclick = () => { fillBase(display), 0xffffff); commit(); };
 $('eraser').onclick = () => { erasing = !erasing; $('eraser').classList.toggle('on', erasing); };
 $('gloss').onclick = () => {
   const glossy = material.clearcoat === 0;
@@ -449,7 +463,7 @@ function resize(){
 }
 new ResizeObserver(resize).observe(canvas);
 
-clearRT(current, 0xffffff);
+fillBase(current)
 compose(display, current, 0);
 updateButtons();
 applyColors();
