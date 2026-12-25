@@ -14,7 +14,7 @@
 
   /* ========= THÈME ========= */
   :root{
-    --font: 'MaFonte', system-ui, sans-serif;
+    --font: 'SpaceMono-Regular', system-ui, sans-serif;
     --font-size: 14px;
     --panel-bg: rgba(255,255,255,.85);
     --panel-radius: 24px;
@@ -516,7 +516,7 @@ $('export').onclick = () => {
   const n = parseInt(bgColor.slice(1), 16);
   const light = .299*(n>>16) + .587*((n>>8)&255) + .114*(n&255) > 150;
   ctx.fillStyle = light ? '#0009' : '#fff9';
-  ctx.font = '28px MaFonte, system-ui, sans-serif';
+  ctx.font = '28px SpaceMono-Regular, system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText(SIGNATURE, W/2, H-44);
 
@@ -557,7 +557,7 @@ updateCamera();
 resize();
 setModel(await loadModel());
 buildStudio();
-document.fonts.load('28px MaFonte').catch(() => {});
+document.fonts.load('28px SpaceMono-Regular').catch(() => {});
 renderer.setAnimationLoop(() => renderer.render(scene, camera));
 </script>
 </body>
