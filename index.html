@@ -17,7 +17,7 @@
     --font: 'SpaceMono-Regular', system-ui, sans-serif;
     --font-size: 14px;
     --panel-bg: rgba(255,255,255,.85);
-    --panel-radius: 24px;
+    --panel-radius: 5x;
     --btn-bg: #fff;
     --btn-color: #1d1d1b;
     --btn-active-bg: #1d1d1b;
@@ -70,6 +70,28 @@
   #preview{position:fixed;inset:0;background:#000c;display:none;flex-direction:column;
            align-items:center;justify-content:center;gap:12px;padding:16px}
   #preview img{max-width:100%;max-height:75dvh;border-radius:12px}
+
+  /* ===== MOBILE ===== */
+@media (max-width:600px){
+  :root{
+    --font-size: 12px;     /* taille de la typo */
+    --btn-height: 36px;
+    --btn-padding: 12px;
+    --swatch-size: 34px;
+    --slider-width: 90px;
+    --thumb-size: 22px;    /* plus gros pour le doigt */
+    --panel-radius: 5px;
+  }
+  #tools{
+    left:8px; right:8px; transform:none;
+    width:auto; max-width:none;
+    bottom:calc(8px + env(safe-area-inset-bottom));
+    padding:8px; gap:6px;
+  }
+  .row{gap:6px}
+  label{gap:5px}
+}
+
 </style>
 <script type="importmap">
 {"imports":{
@@ -113,9 +135,9 @@ import 'https://cdn.jsdelivr.net/npm/vanilla-colorful@0.7.2/hex-color-picker.js'
 
 /* ===== Réglages ===== */
 const MODEL_URL = 'ARTOYZ_SAPIN_002.glb';
-const BASE_COLOR = '#eaeaea';          // argile du sapin
+const BASE_COLOR = '#8a817a';          // argile du sapin
 let paintColor = '#d7263d';
-let bgColor = '#e2efdf';               // fond de départ
+let bgColor = '#e8d8c3';               // fond de départ
 const SIGNATURE = 'royer.tv · 2027';
 
 const $ = id => document.getElementById(id);
@@ -557,7 +579,7 @@ updateCamera();
 resize();
 setModel(await loadModel());
 buildStudio();
-document.fonts.load('28px SpaceMono-Regular').catch(() => {});
+document.fonts.load('28px MaFonte').catch(() => {});
 renderer.setAnimationLoop(() => renderer.render(scene, camera));
 </script>
 </body>
