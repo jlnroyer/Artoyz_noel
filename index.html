@@ -16,7 +16,7 @@
   :root{
     --font: 'SpaceMono-Regular', system-ui, sans-serif;
     --font-size: 14px;
-    --panel-bg: rgba(255,255,255,0);
+    --panel-bg: rgba(255,255,255,0.1);
     --panel-radius: 5x;
     --btn-bg: #fff;
     --btn-color: #1d1d1b;
@@ -92,28 +92,6 @@
   label{gap:5px}
 }
 
-
-#logo{position:fixed;left:16px;top:calc(16px + env(safe-area-inset-top))}
-#logo img{display:block;height:40px;width:auto}
-
-#info{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;
-      align-items:flex-end;gap:8px}
-#info details{display:flex;flex-direction:column;align-items:flex-end}
-#info summary, #info .icon{width:var(--btn-height);height:var(--btn-height);
-      display:grid;place-items:center;border-radius:var(--btn-radius);
-      background:var(--btn-bg);color:var(--btn-color);cursor:pointer;list-style:none}
-#info summary::-webkit-details-marker{display:none}
-#info p{width:240px;margin:8px 0 0;padding:14px;line-height:1.4;
-      background:var(--panel-bg);border-radius:16px}
-#info nav{display:flex;gap:8px}
-#info .icon img, #info .icon svg{width:20px;height:20px}
-
-@media (max-width:1180px){
-  #info{bottom:auto;top:calc(16px + env(safe-area-inset-top))}
-  #picker{top:80px !important}
-}
-
-
 </style>
 <script type="importmap">
 {"imports":{
@@ -125,33 +103,6 @@
 <body>
 <canvas id="gl"></canvas>
 <hex-color-picker id="picker"></hex-color-picker>
-
-
-<a id="logo" href="https://royer.tv" target="_blank" rel="noopener">
-  <img src="logo_ju.svg" alt="royer.tv">
-</a>
-
-<aside id="info">
-  <details>
-    <summary aria-label="À propos">?</summary>
-    <p>Pour 2027, peins ton propre sapin ! Choisis une couleur, fais-le tourner,
-       puis exporte ton image et partage-la.</p>
-  </details>
-  <nav>
-    <a class="icon" href="https://www.instagram.com/jlnroyer/" target="_blank"
-       rel="noopener" aria-label="Instagram">
-      <img src="instagram.svg" alt="">
-    </a>
-    <a class="icon" href="https://royer.tv" target="_blank" rel="noopener" aria-label="Site web">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-        <circle cx="12" cy="12" r="9"/>
-        <path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>
-      </svg>
-    </a>
-  </nav>
-</aside>
-
-
 
 <div id="tools">
   <div class="row">
