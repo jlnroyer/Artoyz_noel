@@ -481,7 +481,7 @@ const cycloMat = new THREE.MeshStandardMaterial({color:bgColor, roughness:1});
 
 function buildStudio(){
   const floorY = new THREE.Box3().setFromObject(pivot).min.y;
-  const FRONT = 14, BACK = -3.5, R = 2.5, WALL = 16;
+  const FRONT = 14, BACK = -8, R = 2.5, WALL = 16;
   const straight = FRONT - (BACK + R), arc = Math.PI/2 * R;
   const geo = new THREE.PlaneGeometry(60, 1, 1, 200);
   const pos = geo.attributes.position, uv = geo.attributes.uv;
@@ -517,6 +517,32 @@ function buildStudio(){
   contact.rotation.x = -Math.PI/2;
   contact.position.y = floorY + 0.003;
   scene.add(contact);
+
+
+  // montagnes : [x, z, largeur, hauteur, teinte]
+  const hills = [
+    [-4.8, -5.2, 2.2, 2.6, 0.80],
+    [ 4.9, -5.2, 2.3, 2.3, 0.80],
+    [ 0.3, -5.0, 1.8, 1.5, 0.86],
+    [-2.4, -3.8, 1.5, 1.4, 0.93],
+    [ 2.5, -4.0, 1.7, 1.8, 0.93]
+  ];
+  const dome = new THREE.SphereGeometry(1, 64, 32, 0, Math.PI*2, 0, Math.PI/2);
+  const mats = hills.map(([x, z, w, h, tint]) => {
+    const mat = new THREE.MeshStandardMaterial({roughness:1});
+    const hill = new THREE.Mesh(dome, mat);
+    hill.scale.set(w, h, w*0.6);
+    hill.position.set(x, floorY - 0.01, z);
+    hill.receiveShadow = true;
+    scene.add(hill);
+    return {mat, tint};
+  });
+  const tintHills = () => mats.forEach(({mat, tint}) =>
+    mat.color.set(bgColor).multiplyScalar(tint));
+  tintHills();
+  picker.addEventListener('color-changed', tintHills);
+
+
 }
 
 /* ===== Couleurs ===== */
