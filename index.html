@@ -153,7 +153,7 @@
   <div class="row">
     <label>Pinceau <button class="swatch" id="paintSwatch" aria-label="Couleur du pinceau"></button></label>
     <label>Fond <button class="swatch" id="bgSwatch" aria-label="Couleur du fond"></button></label>
-    <label>Taille <input type="range" id="size" min="0.02" max="0.4" step="0.01" value="0.12"></label>
+    <label>Taille <input type="range" id="size" min="0.01" max="0.4" step="0.01" value="0.12"></label>
     <label>Dureté <input type="range" id="hard" min="0" max="0.98" step="0.02" value="0.7"></label>
   </div>
   <div class="row">
@@ -163,6 +163,7 @@
     <button id="clear">Tout effacer</button>
     <button id="gloss">Rendu : mat</button>
     <button id="export">Exporter</button>
+    <button id="lineart">Doodling</button>
   </div>
 </div>
 
@@ -179,7 +180,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import 'https://cdn.jsdelivr.net/npm/vanilla-colorful@0.7.2/hex-color-picker.js';
 
 /* ===== Réglages ===== */
-const MODEL_URL = 'ARTOYZ_SAPIN_002.glb';
+const MODEL_URL = 'ARTOYZ_SAPIN_003.glb';
 const BASE_COLOR = '#f4f4f4';          // argile du sapin
 let paintColor = '#d7263d';
 let bgColor = '#e2efdf';               // fond de départ
@@ -519,28 +520,42 @@ function buildStudio(){
   scene.add(contact);
 
 
-  // montagnes : [x, z, largeur, hauteur, teinte]
+   // montagnes : [x, z, hauteur, teinte]
   const hills = [
-    [-4.8, -5.2, 2.2, 2.6, 0.80],
-    [ 4.9, -5.2, 2.3, 2.3, 0.80],
-    [ 0.3, -5.0, 1.8, 1.5, 0.86],
-    [-2.4, -3.8, 1.5, 1.4, 0.93],
-    [ 2.5, -4.0, 1.7, 1.8, 0.93]
+    [-4.8, -5.2, 2.6, 0.80],
+    [ 4.9, -5.2, 2.3, 0.80],
+    [ 0.3, -5.0, 1.5, 0.86],
+    [-2.4, -3.8, 1.4, 0.93],
+    [ 2.5, -4.0, 1.8, 0.93]
   ];
-  const dome = new THREE.SphereGeometry(1, 64, 32, 0, Math.PI*2, 0, Math.PI/2);
-  const mats = hills.map(([x, z, w, h, tint]) => {
-    const mat = new THREE.MeshStandardMaterial({roughness:1});
-    const hill = new THREE.Mesh(dome, mat);
-    hill.scale.set(w, h, w*0.6);
-    hill.position.set(x, floorY - 0.01, z);
-    hill.receiveShadow = true;
-    scene.add(hill);
-    return {mat, tint};
+  const draco = new DRACOLoader().setDecoderPath(
+    'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/');
+
+  new GLTFLoader().setDRACOLoader(draco).load('montagne.glb', gltf => {
+    const box = new THREE.Box3().setFromObject(gltf.scene);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+
+    const mats = hills.map(([x, z, h, tint]) => {
+      const mat = new THREE.MeshStandardMaterial({roughness:1});
+      const model = gltf.scene.clone();
+      model.position.set(-center.x, -box.min.y, -center.z); // base au sol
+      model.traverse(o => {
+        if(o.isMesh){ o.material = mat; o.receiveShadow = true; }
+      });
+      const hill = new THREE.Group();
+      hill.add(model);
+      hill.scale.setScalar(h / size.y);
+      hill.position.set(x, floorY - 0.01, z);
+      scene.add(hill);
+      return {mat, tint};
+    });
+
+    const tintHills = () => mats.forEach(({mat, tint}) =>
+      mat.color.set(bgColor).multiplyScalar(tint));
+    tintHills();
+    picker.addEventListener('color-changed', tintHills);
   });
-  const tintHills = () => mats.forEach(({mat, tint}) =>
-    mat.color.set(bgColor).multiplyScalar(tint));
-  tintHills();
-  picker.addEventListener('color-changed', tintHills);
 
 
 }
@@ -628,6 +643,8 @@ $('share').onclick = async () => {
   }
 };
 $('close').onclick = () => $('preview').style.display = 'none';
+
+
 
 /* ===== Affichage ===== */
 function resize(){
