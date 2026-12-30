@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>Kidtree get doodle</title>
+<title>Peins ton sapin</title>
 <style>
   @font-face{
-    font-family:'SpaceMono-Regular';
+    font-family:'SpaceMono';
     src:url('SpaceMono-Regular.ttf') format('truetype');
     font-display:swap;
   }
 
-  /* ========= THÈME ========= */
+  /* ===== THÈME ===== */
   :root{
-    --font: 'SpaceMono-Regular', system-ui, sans-serif;
+    --font: 'SpaceMono', system-ui, sans-serif;
     --font-size: 14px;
-    --panel-bg: rgba(255,255,255,0);
-    --panel-radius: 5x;
+    --panel-bg: rgba(255,255,255,.85);
+    --panel-radius: 24px;
     --btn-bg: #fff;
     --btn-color: #1d1d1b;
     --btn-active-bg: #1d1d1b;
@@ -31,13 +31,21 @@
     --thumb-size: 18px;
     --thumb-color: #1d1d1b;
   }
-  /* ========================= */
 
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;overflow:hidden}
   body{font:var(--font-size) var(--font);color:var(--btn-color)}
   canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;
             touch-action:none;cursor:crosshair}
+
+  #logo{position:fixed;left:16px;top:calc(16px + env(safe-area-inset-top))}
+  #logo img{display:block;height:40px;width:auto}
+
+  #info{position:fixed;right:16px;bottom:16px;display:flex;gap:8px}
+  #info .icon{width:var(--btn-height);height:var(--btn-height);display:grid;place-items:center;
+        border-radius:var(--btn-radius);background:var(--btn-bg);color:var(--btn-color)}
+  #info .icon img, #info .icon svg{width:20px;height:20px}
+
   #tools{position:fixed;left:50%;transform:translateX(-50%);
          bottom:calc(12px + env(safe-area-inset-bottom));
          width:max-content;max-width:calc(100% - 24px);
@@ -65,53 +73,23 @@
                     background:var(--track-color);border-radius:99px}
   input[type=range]::-moz-range-thumb{width:var(--thumb-size);height:var(--thumb-size);
                     border:0;border-radius:50%;background:var(--thumb-color)}
+
   #picker{display:none;position:fixed;top:16px;left:50%;transform:translateX(-50%)}
-  #preview{position:fixed;inset:0;background:#000c;display:none;flex-direction:column;
+  #preview{position:fixed;inset:0;z-index:10;background:#000c;display:none;flex-direction:column;
            align-items:center;justify-content:center;gap:12px;padding:16px}
   #preview img{max-width:100%;max-height:75dvh;border-radius:12px}
 
   /* ===== MOBILE ===== */
-@media (max-width:600px){
-  :root{
-    --font-size: 12px;     /* taille de la typo */
-    --btn-height: 36px;
-    --btn-padding: 12px;
-    --swatch-size: 34px;
-    --slider-width: 90px;
-    --thumb-size: 22px;    /* plus gros pour le doigt */
-    --panel-radius: 5px;
+  @media (max-width:600px){
+    :root{
+      --font-size:12px; --btn-height:36px; --btn-padding:12px; --swatch-size:34px;
+      --slider-width:90px; --thumb-size:22px; --panel-radius:18px;
+    }
+    #tools{left:8px;right:8px;transform:none;width:auto;max-width:none;
+           bottom:calc(8px + env(safe-area-inset-bottom));padding:8px;gap:6px}
+    .row{gap:6px}
+    label{gap:5px}
   }
-  #tools{
-    left:8px; right:8px; transform:none;
-    width:auto; max-width:none;
-    bottom:calc(8px + env(safe-area-inset-bottom));
-    padding:8px; gap:6px;
-  }
-  .row{gap:6px}
-  label{gap:5px}
-}
-
-#logo{position:fixed;left:16px;top:calc(16px + env(safe-area-inset-top))}
-#logo img{display:block;height:40px;width:auto}
-
-#info{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;
-      align-items:flex-end;gap:8px}
-#info details{display:flex;flex-direction:column;align-items:flex-end}
-#info summary, #info .icon{width:var(--btn-height);height:var(--btn-height);
-      display:grid;place-items:center;border-radius:var(--btn-radius);
-      background:var(--btn-bg);color:var(--btn-color);cursor:pointer;list-style:none}
-#info summary::-webkit-details-marker{display:none}
-#info p{width:240px;margin:8px 0 0;padding:14px;line-height:1.4;
-      background:var(--panel-bg);border-radius:16px}
-#info nav{display:flex;gap:8px}
-#info .icon img, #info .icon svg{width:20px;height:20px}
-
-@media (max-width:1180px){
-  #info{bottom:auto;top:calc(16px + env(safe-area-inset-top))}
-  #picker{top:80px !important}
-}
-
-
 </style>
 <script type="importmap">
 {"imports":{
@@ -125,35 +103,26 @@
 <hex-color-picker id="picker"></hex-color-picker>
 
 <a id="logo" href="https://royer.tv" target="_blank" rel="noopener">
-  <img src="logo_ju.svg" alt="royer.tv">
+  <img src="logo.svg" alt="royer.tv">
 </a>
 
-<aside id="info">
-  <details>
-    <summary aria-label="À propos">?</summary>
-    <p>Pour 2027, peins ton propre sapin ! Choisis une couleur, fais-le tourner,
-       puis exporte ton image et partage-la.</p>
-  </details>
-  <nav>
-    <a class="icon" href="https://www.instagram.com/jlnroyer/" target="_blank"
-       rel="noopener" aria-label="Instagram">
-      <img src="instagram.svg" alt="">
-    </a>
-    <a class="icon" href="https://royer.tv" target="_blank" rel="noopener" aria-label="Site web">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-        <circle cx="12" cy="12" r="9"/>
-        <path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>
-      </svg>
-    </a>
-  </nav>
-</aside>
-
+<nav id="info">
+  <a class="icon" href="https://www.instagram.com/jlnroyer/" target="_blank" rel="noopener" aria-label="Instagram">
+    <img src="instagram.svg" alt="">
+  </a>
+  <a class="icon" href="https://royer.tv" target="_blank" rel="noopener" aria-label="Site web">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>
+    </svg>
+  </a>
+</nav>
 
 <div id="tools">
   <div class="row">
     <label>Pinceau <button class="swatch" id="paintSwatch" aria-label="Couleur du pinceau"></button></label>
     <label>Fond <button class="swatch" id="bgSwatch" aria-label="Couleur du fond"></button></label>
-    <label>Taille <input type="range" id="size" min="0.01" max="0.4" step="0.01" value="0.12"></label>
+    <label>Taille <input type="range" id="size" min="0.015" max="0.4" step="0.005" value="0.12"></label>
     <label>Dureté <input type="range" id="hard" min="0" max="0.98" step="0.02" value="0.7"></label>
   </div>
   <div class="row">
@@ -181,9 +150,9 @@ import 'https://cdn.jsdelivr.net/npm/vanilla-colorful@0.7.2/hex-color-picker.js'
 
 /* ===== Réglages ===== */
 const MODEL_URL = 'ARTOYZ_SAPIN_003.glb';
-const BASE_COLOR = '#f4f4f4';          // argile du sapin
+const BASE_COLOR = '#8a817a';
 let paintColor = '#d7263d';
-let bgColor = '#e2efdf';               // fond de départ
+let bgColor = '#e8d8c3';
 const SIGNATURE = 'royer.tv · 2027';
 
 const $ = id => document.getElementById(id);
@@ -214,6 +183,10 @@ scene.add(sun);
 const camera = new THREE.PerspectiveCamera(30, 0.8, 0.1, 50);
 const pivot = new THREE.Group();
 scene.add(pivot);
+
+const draco = new DRACOLoader().setDecoderPath(
+  'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/');
+const loader = new GLTFLoader().setDRACOLoader(draco);
 
 /* ===== Textures de peinture ===== */
 const makeRT = (srgb = true) => new THREE.WebGLRenderTarget(SIZE, SIZE, {
@@ -249,11 +222,13 @@ const brushMat = new THREE.ShaderMaterial({
     }`
 });
 
+const quadVertex = `varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }`;
+
 const mixMat = new THREE.ShaderMaterial({
   depthTest:false, depthWrite:false,
   uniforms:{ base:{value:null}, mask:{value:mask.texture},
              color:{value:new THREE.Color()}, on:{value:0}, px:{value:2/SIZE} },
-  vertexShader:`varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }`,
+  vertexShader:quadVertex,
   fragmentShader:`
     uniform sampler2D base, mask; uniform vec3 color; uniform float on, px;
     varying vec2 v;
@@ -267,7 +242,7 @@ const mixMat = new THREE.ShaderMaterial({
 const fillMat = new THREE.ShaderMaterial({
   depthTest:false, depthWrite:false,
   uniforms:{ color:{value:new THREE.Color(BASE_COLOR)} },
-  vertexShader:`void main(){ gl_Position=vec4(position.xy,0.,1.); }`,
+  vertexShader:quadVertex,
   fragmentShader:`uniform vec3 color; void main(){ gl_FragColor=vec4(color,1.); }`
 });
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2,2), mixMat);
@@ -315,8 +290,8 @@ const redo = () => travel(future, past);
 const material = new THREE.MeshPhysicalMaterial({
   map: display.texture, roughness:0.85, clearcoatRoughness:0.1, side:THREE.DoubleSide
 });
-const meshes = [];                         // parties peignables
-const paintScene = new THREE.Scene();      // copies utilisées pour peindre
+const meshes = [];
+const paintScene = new THREE.Scene();
 paintScene.matrixWorldAutoUpdate = false;
 
 function setModel(object){
@@ -332,7 +307,7 @@ function setModel(object){
   wrap.traverse(o => {
     if(!o.isMesh) return;
     o.castShadow = o.receiveShadow = true;
-    let fixed = false;                     // objets nommés "fixe..."
+    let fixed = false;
     for(let n = o; n && n !== wrap; n = n.parent)
       if(n.name.toLowerCase().startsWith('fixe')) fixed = true;
     if(fixed) return;
@@ -354,11 +329,8 @@ function placeholder(){
   return new THREE.Mesh(g, material);
 }
 async function loadModel(){
-  const draco = new DRACOLoader().setDecoderPath(
-    'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/');
   try{
-    const gltf = await new GLTFLoader().setDRACOLoader(draco).loadAsync(MODEL_URL);
-    return gltf.scene;
+    return (await loader.loadAsync(MODEL_URL)).scene;
   }catch(err){
     console.error(err);
     alert('Impossible de charger ' + MODEL_URL + ' : sapin provisoire affiché.');
@@ -480,9 +452,10 @@ addEventListener('keyup', e => { if(e.code === 'Space') space = false; });
 /* ===== Cyclo ===== */
 const cycloMat = new THREE.MeshStandardMaterial({color:bgColor, roughness:1});
 
+
 function buildStudio(){
   const floorY = new THREE.Box3().setFromObject(pivot).min.y;
-  const FRONT = 14, BACK = -8, R = 2.5, WALL = 16;
+  const FRONT = 14, BACK = -3.5, R = 2.5, WALL = 16;
   const straight = FRONT - (BACK + R), arc = Math.PI/2 * R;
   const geo = new THREE.PlaneGeometry(60, 1, 1, 200);
   const pos = geo.attributes.position, uv = geo.attributes.uv;
@@ -564,17 +537,36 @@ $('gloss').onclick = () => {
   $('gloss').textContent = 'Rendu : ' + (glossy ? 'brillant' : 'mat');
 };
 
-/* ===== Export 4:5 ===== */
+/* ===== Exports ===== */
 let file = null;
+
+function showPreview(out, name){
+  out.toBlob(blob => {
+    file = new File([blob], name, {type:'image/png'});
+    URL.revokeObjectURL($('shot').src);
+    $('shot').src = URL.createObjectURL(blob);
+    $('preview').style.display = 'flex';
+  }, 'image/png');
+}
+function sign(ctx, color, fontSize, x, y){
+  ctx.fillStyle = color;
+  ctx.font = fontSize + 'px MaFonte, system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(SIGNATURE, x, y);
+}
+function setExportSize(W, H, fov){
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H, false);
+  camera.aspect = W/H;
+  camera.fov = fov;
+  camera.updateProjectionMatrix();
+}
+
 $('export').onclick = () => {
   const W = 1080, H = 1350;
   const out = Object.assign(document.createElement('canvas'), {width:W, height:H});
   const ctx = out.getContext('2d');
-  renderer.setPixelRatio(1);
-  renderer.setSize(W, H, false);
-  camera.aspect = W/H;
-  camera.fov = 30;
-  camera.updateProjectionMatrix();
+  setExportSize(W, H, 30);
   scene.background = new THREE.Color(bgColor);
   renderer.render(scene, camera);
   ctx.drawImage(canvas, 0, 0);
@@ -583,34 +575,15 @@ $('export').onclick = () => {
 
   const n = parseInt(bgColor.slice(1), 16);
   const light = .299*(n>>16) + .587*((n>>8)&255) + .114*(n&255) > 150;
-  ctx.fillStyle = light ? '#0009' : '#fff9';
-  ctx.font = '28px SpaceMono-Regular, system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(SIGNATURE, W/2, H-44);
-
-  out.toBlob(blob => {
-    file = new File([blob], 'mon-sapin-2027.png', {type:'image/png'});
-    URL.revokeObjectURL($('shot').src);
-    $('shot').src = URL.createObjectURL(blob);
-    $('preview').style.display = 'flex';
-  }, 'image/png');
+  sign(ctx, light ? '#0009' : '#fff9', 28, W/2, H-44);
+  showPreview(out, 'mon-sapin-2027.png');
 };
-$('share').onclick = async () => {
-  if(matchMedia('(pointer:coarse)').matches && navigator.canShare?.({files:[file]})){
-    try{ await navigator.share({files:[file]}); }catch(e){ /* partage annulé */ }
-  } else {
-    Object.assign(document.createElement('a'), {href:$('shot').src, download:file.name}).click();
-  }
-};
-$('close').onclick = () => $('preview').style.display = 'none';
 
-
-/* ===== Export coloriage ===== */
 const lineMat = new THREE.ShaderMaterial({
   depthTest:false, depthWrite:false,
   uniforms:{ normals:{value:null}, depth:{value:null}, px:{value:new THREE.Vector2()},
              near:{value:camera.near}, far:{value:camera.far} },
-  vertexShader:`varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }`,
+  vertexShader:quadVertex,
   fragmentShader:`
     uniform sampler2D normals, depth; uniform vec2 px; uniform float near, far;
     varying vec2 v;
@@ -620,13 +593,11 @@ const lineMat = new THREE.ShaderMaterial({
       vec2 dx = vec2(px.x,0.), dy = vec2(0.,px.y);
       vec4 l = texture2D(normals, v-dx), r = texture2D(normals, v+dx);
       vec4 d = texture2D(normals, v-dy), u = texture2D(normals, v+dy);
-
       float silhouette = max(abs(l.a-r.a), abs(d.a-u.a));
       float inside = l.a*r.a*d.a*u.a*c.a;
       float crease = max(length(l.rgb-r.rgb), length(d.rgb-u.rgb));
       float jump = max(abs(z(v-dx)+z(v+dx)-2.*z(v)),
                        abs(z(v-dy)+z(v+dy)-2.*z(v)));
-
       float edge = max(step(.5, silhouette),
                        inside * max(step(.45, crease), step(.03, jump)));
       gl_FragColor = vec4(vec3(1.-edge), 1.);
@@ -634,9 +605,7 @@ const lineMat = new THREE.ShaderMaterial({
 });
 
 $('lineart').onclick = () => {
-  const W = 1654, H = 2339;            // A4 portrait à 200 dpi
-  const LINE = 2;                      // épaisseur du trait
-
+  const W = 1654, H = 2339, LINE = 2;
   const rt = new THREE.WebGLRenderTarget(W, H, {depthTexture:new THREE.DepthTexture(W, H)});
   const normalMat = new THREE.MeshNormalMaterial({side:THREE.DoubleSide});
   const saved = [];
@@ -644,12 +613,7 @@ $('lineart').onclick = () => {
     if(o.isMesh){ saved.push([o, o.material]); o.material = normalMat; }
   });
 
-  renderer.setPixelRatio(1);
-  renderer.setSize(W, H, false);
-  camera.aspect = W/H;
-  camera.fov = 34;
-  camera.updateProjectionMatrix();
-
+  setExportSize(W, H, 34);
   renderer.setRenderTarget(rt);
   renderer.clear();
   renderer.render(pivot, camera);
@@ -663,23 +627,22 @@ $('lineart').onclick = () => {
   const out = Object.assign(document.createElement('canvas'), {width:W, height:H});
   const ctx = out.getContext('2d');
   ctx.drawImage(canvas, 0, 0);
-  ctx.fillStyle = '#0009';
-  ctx.font = '36px MaFonte, system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(SIGNATURE, W/2, H-70);
+  sign(ctx, '#0009', 36, W/2, H-70);
 
   rt.dispose();
   normalMat.dispose();
   resize();
-
-  out.toBlob(blob => {
-    file = new File([blob], 'sapin-a-colorier.png', {type:'image/png'});
-    URL.revokeObjectURL($('shot').src);
-    $('shot').src = URL.createObjectURL(blob);
-    $('preview').style.display = 'flex';
-  }, 'image/png');
+  showPreview(out, 'sapin-a-colorier.png');
 };
 
+$('share').onclick = async () => {
+  if(matchMedia('(pointer:coarse)').matches && navigator.canShare?.({files:[file]})){
+    try{ await navigator.share({files:[file]}); }catch(e){ /* partage annulé */ }
+  } else {
+    Object.assign(document.createElement('a'), {href:$('shot').src, download:file.name}).click();
+  }
+};
+$('close').onclick = () => $('preview').style.display = 'none';
 
 /* ===== Affichage ===== */
 function resize(){
