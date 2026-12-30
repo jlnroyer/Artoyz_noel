@@ -163,7 +163,7 @@
     <button id="clear">Tout effacer</button>
     <button id="gloss">Rendu : mat</button>
     <button id="export">Exporter</button>
-    <button id="lineart">Doodling</button>
+    <button id="lineart">Coloriage</button>
   </div>
 </div>
 
@@ -520,42 +520,28 @@ function buildStudio(){
   scene.add(contact);
 
 
-   // montagnes : [x, z, hauteur, teinte]
+  // montagnes : [x, z, largeur, hauteur, teinte]
   const hills = [
-    [-4.8, -5.2, 2.6, 0.80],
-    [ 4.9, -5.2, 2.3, 0.80],
-    [ 0.3, -5.0, 1.5, 0.86],
-    [-2.4, -3.8, 1.4, 0.93],
-    [ 2.5, -4.0, 1.8, 0.93]
+    [-4.8, -5.2, 2.2, 2.6, 0.80],
+    [ 4.9, -5.2, 2.3, 2.3, 0.80],
+    [ 0.3, -5.0, 1.8, 1.5, 0.86],
+    [-2.4, -3.8, 1.5, 1.4, 0.93],
+    [ 2.5, -4.0, 1.7, 1.8, 0.93]
   ];
-  const draco = new DRACOLoader().setDecoderPath(
-    'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/');
-
-  new GLTFLoader().setDRACOLoader(draco).load('montagne.glb', gltf => {
-    const box = new THREE.Box3().setFromObject(gltf.scene);
-    const size = box.getSize(new THREE.Vector3());
-    const center = box.getCenter(new THREE.Vector3());
-
-    const mats = hills.map(([x, z, h, tint]) => {
-      const mat = new THREE.MeshStandardMaterial({roughness:1});
-      const model = gltf.scene.clone();
-      model.position.set(-center.x, -box.min.y, -center.z); // base au sol
-      model.traverse(o => {
-        if(o.isMesh){ o.material = mat; o.receiveShadow = true; }
-      });
-      const hill = new THREE.Group();
-      hill.add(model);
-      hill.scale.setScalar(h / size.y);
-      hill.position.set(x, floorY - 0.01, z);
-      scene.add(hill);
-      return {mat, tint};
-    });
-
-    const tintHills = () => mats.forEach(({mat, tint}) =>
-      mat.color.set(bgColor).multiplyScalar(tint));
-    tintHills();
-    picker.addEventListener('color-changed', tintHills);
+  const dome = new THREE.SphereGeometry(1, 64, 32, 0, Math.PI*2, 0, Math.PI/2);
+  const mats = hills.map(([x, z, w, h, tint]) => {
+    const mat = new THREE.MeshStandardMaterial({roughness:1});
+    const hill = new THREE.Mesh(dome, mat);
+    hill.scale.set(w, h, w*0.6);
+    hill.position.set(x, floorY - 0.01, z);
+    hill.receiveShadow = true;
+    scene.add(hill);
+    return {mat, tint};
   });
+  const tintHills = () => mats.forEach(({mat, tint}) =>
+    mat.color.set(bgColor).multiplyScalar(tint));
+  tintHills();
+  picker.addEventListener('color-changed', tintHills);
 
 
 }
@@ -644,6 +630,81 @@ $('share').onclick = async () => {
 };
 $('close').onclick = () => $('preview').style.display = 'none';
 
+
+/* ===== Export coloriage ===== */
+const lineMat = new THREE.ShaderMaterial({
+  depthTest:false, depthWrite:false,
+  uniforms:{ normals:{value:null}, depth:{value:null}, px:{value:new THREE.Vector2()},
+             near:{value:camera.near}, far:{value:camera.far} },
+  vertexShader:`varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }`,
+  fragmentShader:`
+    uniform sampler2D normals, depth; uniform vec2 px; uniform float near, far;
+    varying vec2 v;
+    float z(vec2 p){ return near*far / (far - texture2D(depth,p).r*(far-near)); }
+    void main(){
+      vec4 c = texture2D(normals, v);
+      vec2 dx = vec2(px.x,0.), dy = vec2(0.,px.y);
+      vec4 l = texture2D(normals, v-dx), r = texture2D(normals, v+dx);
+      vec4 d = texture2D(normals, v-dy), u = texture2D(normals, v+dy);
+
+      float silhouette = max(abs(l.a-r.a), abs(d.a-u.a));
+      float inside = l.a*r.a*d.a*u.a*c.a;
+      float crease = max(length(l.rgb-r.rgb), length(d.rgb-u.rgb));
+      float jump = max(abs(z(v-dx)+z(v+dx)-2.*z(v)),
+                       abs(z(v-dy)+z(v+dy)-2.*z(v)));
+
+      float edge = max(step(.5, silhouette),
+                       inside * max(step(.45, crease), step(.03, jump)));
+      gl_FragColor = vec4(vec3(1.-edge), 1.);
+    }`
+});
+
+$('lineart').onclick = () => {
+  const W = 1654, H = 2339;            // A4 portrait à 200 dpi
+  const LINE = 2;                      // épaisseur du trait
+
+  const rt = new THREE.WebGLRenderTarget(W, H, {depthTexture:new THREE.DepthTexture(W, H)});
+  const normalMat = new THREE.MeshNormalMaterial({side:THREE.DoubleSide});
+  const saved = [];
+  pivot.traverse(o => {
+    if(o.isMesh){ saved.push([o, o.material]); o.material = normalMat; }
+  });
+
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H, false);
+  camera.aspect = W/H;
+  camera.fov = 34;
+  camera.updateProjectionMatrix();
+
+  renderer.setRenderTarget(rt);
+  renderer.clear();
+  renderer.render(pivot, camera);
+  saved.forEach(([o, m]) => o.material = m);
+
+  lineMat.uniforms.normals.value = rt.texture;
+  lineMat.uniforms.depth.value = rt.depthTexture;
+  lineMat.uniforms.px.value.set(LINE/W, LINE/H);
+  drawQuad(null, lineMat);
+
+  const out = Object.assign(document.createElement('canvas'), {width:W, height:H});
+  const ctx = out.getContext('2d');
+  ctx.drawImage(canvas, 0, 0);
+  ctx.fillStyle = '#0009';
+  ctx.font = '36px MaFonte, system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(SIGNATURE, W/2, H-70);
+
+  rt.dispose();
+  normalMat.dispose();
+  resize();
+
+  out.toBlob(blob => {
+    file = new File([blob], 'sapin-a-colorier.png', {type:'image/png'});
+    URL.revokeObjectURL($('shot').src);
+    $('shot').src = URL.createObjectURL(blob);
+    $('preview').style.display = 'flex';
+  }, 'image/png');
+};
 
 
 /* ===== Affichage ===== */
