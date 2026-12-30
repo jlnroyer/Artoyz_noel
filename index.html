@@ -90,6 +90,13 @@
     .row{gap:6px}
     label{gap:5px}
   }
+
+#info{z-index:5}
+#info summary{cursor:pointer;list-style:none;user-select:none}
+#info summary::-webkit-details-marker{display:none}
+#info p{position:absolute;right:0;bottom:calc(100% + 8px);width:240px;margin:0;
+        padding:14px;line-height:1.4;background:var(--panel-bg);border-radius:16px}
+
 </style>
 <script type="importmap">
 {"imports":{
@@ -103,10 +110,17 @@
 <hex-color-picker id="picker"></hex-color-picker>
 
 <a id="logo" href="https://royer.tv" target="_blank" rel="noopener">
-  <img src="logo.svg" alt="royer.tv">
+  <img src="logo_ju.svg" alt="royer.tv">
 </a>
 
 <nav id="info">
+  
+  <details>
+    <summary class="icon" aria-label="Infos">?</summary>
+    <p>Pour 2027, peins ton propre sapin ! Choisis une couleur, fais-le tourner,
+       puis exporte ton image et partage-la.</p>
+  </details>
+
   <a class="icon" href="https://www.instagram.com/jlnroyer/" target="_blank" rel="noopener" aria-label="Instagram">
     <img src="instagram.svg" alt="">
   </a>
@@ -491,6 +505,7 @@ function buildStudio(){
   contact.rotation.x = -Math.PI/2;
   contact.position.y = floorY + 0.003;
   scene.add(contact);
+}
 
 
 /* ===== Couleurs ===== */
