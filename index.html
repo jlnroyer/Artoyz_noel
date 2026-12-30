@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>Peins ton sapin</title>
+<title>Kiditree 2027</title>
 <style>
   @font-face{
     font-family:'SpaceMono';
@@ -97,6 +97,13 @@
 #info p{position:absolute;right:0;bottom:calc(100% + 8px);width:240px;margin:0;
         padding:14px;line-height:1.4;background:var(--panel-bg);border-radius:16px}
 
+
+        @media (max-width:600px){
+  #info{top:calc(16px + env(safe-area-inset-top));bottom:auto;right:16px}
+  #info p{top:calc(100% + 8px);bottom:auto}
+  #picker{top:calc(70px + env(safe-area-inset-top))}
+}
+
 </style>
 <script type="importmap">
 {"imports":{
@@ -117,8 +124,8 @@
   
   <details>
     <summary class="icon" aria-label="Infos">?</summary>
-    <p>Pour 2027, peins ton propre sapin ! Choisis une couleur, fais-le tourner,
-       puis exporte ton image et partage-la.</p>
+    <p>Pour 2027, peins et crée ton propre Kiditree ! Fais-le tourner, choisis tes pinceaux et tes couleurs
+       puis exporte ton image et partage-la ! Psss tu peux même t'imprimer un coloriage ;)</p>
   </details>
 
   <a class="icon" href="https://www.instagram.com/jlnroyer/" target="_blank" rel="noopener" aria-label="Instagram">
@@ -151,7 +158,7 @@
 </div>
 
 <div id="preview">
-  <img id="shot" alt="Aperçu de ton sapin">
+  <img id="shot" alt="Aperçu de ton Kiditree">
   <div class="row"><button id="share">Partager / enregistrer</button><button id="close">Retour</button></div>
 </div>
 
@@ -164,9 +171,9 @@ import 'https://cdn.jsdelivr.net/npm/vanilla-colorful@0.7.2/hex-color-picker.js'
 
 /* ===== Réglages ===== */
 const MODEL_URL = 'ARTOYZ_SAPIN_003.glb';
-const BASE_COLOR = '#8a817a';
-let paintColor = '#d7263d';
-let bgColor = '#e8d8c3';
+const BASE_COLOR = '#e8e8e8';
+let paintColor = '#5456eb';
+let bgColor = '#e8e8e8';
 const SIGNATURE = 'royer.tv · 2027';
 
 const $ = id => document.getElementById(id);
@@ -591,7 +598,7 @@ $('export').onclick = () => {
   const n = parseInt(bgColor.slice(1), 16);
   const light = .299*(n>>16) + .587*((n>>8)&255) + .114*(n&255) > 150;
   sign(ctx, light ? '#0009' : '#fff9', 28, W/2, H-44);
-  showPreview(out, 'mon-sapin-2027.png');
+  showPreview(out, 'mon-kiditree-2027.png');
 };
 
 const lineMat = new THREE.ShaderMaterial({
@@ -647,7 +654,7 @@ $('lineart').onclick = () => {
   rt.dispose();
   normalMat.dispose();
   resize();
-  showPreview(out, 'sapin-a-colorier.png');
+  showPreview(out, 'kiditree-a-colorier.png');
 };
 
 $('share').onclick = async () => {
