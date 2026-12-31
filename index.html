@@ -143,8 +143,8 @@
   <div class="row">
     <label>Pinceau <button class="swatch" id="paintSwatch" aria-label="Couleur du pinceau"></button></label>
     <label>Fond <button class="swatch" id="bgSwatch" aria-label="Couleur du fond"></button></label>
-    <label>Détails <button class="swatch" id="fixedSwatch" aria-label="Couleur des détails"></button></label>
-    <label>Taille <input type="range" id="size" min="0.008" max="0.4" step="0.005" value="0.12"></label>
+    <label>Accessoires <button class="swatch" id="fixedSwatch" aria-label="Couleur des détails"></button></label>
+    <label>Taille <input type="range" id="size" min="0.004" max="0.4" step="0.005" value="0.12"></label>
     <label>Dureté <input type="range" id="hard" min="0" max="0.98" step="0.02" value="0.7"></label>
   </div>
   <div class="row">
@@ -318,6 +318,7 @@ const paintScene = new THREE.Scene();
 paintScene.matrixWorldAutoUpdate = false;
 
 const fixedMat = new THREE.MeshStandardMaterial({color:fixedColor, roughness:0.8});
+
 
 function setModel(object){
   const box = new THREE.Box3().setFromObject(object);
@@ -582,8 +583,10 @@ $('clear').onclick = () => { fillBase(display); commit(); };
 $('eraser').onclick = () => { erasing = !erasing; $('eraser').classList.toggle('on', erasing); };
 $('gloss').onclick = () => {
   const glossy = material.clearcoat === 0;
-  material.clearcoat = glossy ? 0.5 : 0;
-  material.roughness = glossy ? 0.45 : 0.85;
+  material.clearcoat = glossy ? 0.1 : 0;        // avant : 0.5
+  material.roughness = glossy ? 0.55 : 0.85;    // avant : 0.45
+  fixedMat.roughness = glossy ? 0.55 : 0.85;
+
   $('gloss').textContent = 'Rendu : ' + (glossy ? 'brillant' : 'mat');
 };
 
