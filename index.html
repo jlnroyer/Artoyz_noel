@@ -585,6 +585,7 @@ $('gloss').onclick = () => {
   const glossy = material.clearcoat === 0;
   material.clearcoat = glossy ? 0.1 : 0;        // avant : 0.5
   material.roughness = glossy ? 0.55 : 0.85;    // avant : 0.45
+  fixedMat.clearcoat = glossy ? 0.1 : 0;        // avant : 0.5
   fixedMat.roughness = glossy ? 0.55 : 0.85;
 
   $('gloss').textContent = 'Rendu : ' + (glossy ? 'brillant' : 'mat');
