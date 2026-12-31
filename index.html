@@ -332,12 +332,19 @@ function setModel(object){
   wrap.traverse(o => {
     if(!o.isMesh) return;
     o.castShadow = o.receiveShadow = true;
-    let fixed = false;
-    for(let n = o; n && n !== wrap; n = n.parent)
-      if(n.name.toLowerCase().startsWith('fixe')) fixed = true;
-        if(fixed){ o.material = fixedMat; return; }
+
+    // cherche le préfixe sur l'objet et ses parents
+    const has = prefix => {
+      for(let n = o; n && n !== wrap; n = n.parent)
+        if(n.name.toLowerCase().startsWith(prefix)) return true;
+      return false;
+    };
+
+    if(has('lock')) return;                              // garde le matériau du GLB
+    if(has('fixe')){ o.material = fixedMat; return; }    // bouton « Détails »
     if(!o.geometry.attributes.uv) return console.warn('Pas d’UV :', o.name);
-    o.material = material;
+
+    o.material = material;                               // peignable
     meshes.push(o);
     const copy = new THREE.Mesh(o.geometry, brushMat);
     copy.matrixWorld = o.matrixWorld;
@@ -346,6 +353,8 @@ function setModel(object){
   });
   pivot.updateMatrixWorld(true);
 }
+
+
 function placeholder(){
   const pts = [[0,-1],[.18,-1],[.18,-.7],[.8,-.7],[.38,-.2],[.65,-.2],[.28,.3],[.48,.3],[0,1]]
     .map(([x,y]) => new THREE.Vector2(x,y));
